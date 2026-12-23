@@ -65,3 +65,18 @@ jobs:
         run: terraform init -backend=false
       - name: Validate
         run: terraform validate
+
+  ansible-validation:
+    name: Ansible playbook syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ansible
+        run: python -m pip install ansible-core==2.18.2
+      - name: Check playbook syntax
+        run: ansible-playbook -i ansible/inventory/hosts.yml.example ansible/playbook.yml --syntax-check
