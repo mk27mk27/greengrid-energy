@@ -18,9 +18,9 @@ Replace the placeholder with the generated random value. Do not commit `.env`.
 ## Start and verify
 
 ```bash
-docker compose config
-docker compose up -d --build
-docker compose ps
+sudo docker compose config
+sudo docker compose up -d --build
+sudo docker compose ps
 curl -fsS http://127.0.0.1:8000/health
 curl -fsS http://127.0.0.1:9090/-/ready
 ```
