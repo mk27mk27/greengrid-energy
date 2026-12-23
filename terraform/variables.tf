@@ -51,9 +51,3 @@ variable "vm_size" {
   type        = string
   default     = "Standard_B2s"
 }
-
-variable "admin_source_cidr" {
-  description = "Approved source CIDR for administrative access to Grafana."
-  type        = string
-  default     = "127.0.0.1/32"
-}
