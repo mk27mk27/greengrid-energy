@@ -115,11 +115,11 @@ resource "azurerm_network_interface_security_group_association" "app" {
 }
 
 resource "azurerm_linux_virtual_machine" "app" {
-  name                = "vm-${local.name_prefix}-01"
-  resource_group_name = azurerm_resource_group.greengrid.name
-  location            = azurerm_resource_group.greengrid.location
-  size                = var.vm_size
-  admin_username      = var.admin_username
+  name                  = "vm-${local.name_prefix}-01"
+  resource_group_name   = azurerm_resource_group.greengrid.name
+  location              = azurerm_resource_group.greengrid.location
+  size                  = var.vm_size
+  admin_username        = var.admin_username
   network_interface_ids = [
     azurerm_network_interface.app.id
   ]
@@ -153,12 +153,13 @@ resource "azurerm_linux_virtual_machine" "app" {
 
 resource "azurerm_storage_account" "artifacts" {
   # Storage account names are globally unique, lowercase, and 3–24 characters.
-  name                     = "st${substr(replace(var.project, "-", ""), 0, 8)}${var.environment}${random_string.storage_suffix.result}"
-  resource_group_name      = azurerm_resource_group.greengrid.name
-  location                 = azurerm_resource_group.greengrid.location
-  account_tier             = "Standard"
-  account_replication_type = "LRS"
-  min_tls_version          = "TLS1_2"
+  name                            = "st${substr(replace(var.project, "-", ""), 0, 8)}${var.environment}${random_string.storage_suffix.result}"
+  resource_group_name             = azurerm_resource_group.greengrid.name
+  location                        = azurerm_resource_group.greengrid.location
+  account_tier                    = "Standard"
+  account_replication_type        = "LRS"
+  min_tls_version                 = "TLS1_2"
+  https_traffic_only_enabled      = true
   allow_nested_items_to_be_public = false
   shared_access_key_enabled       = false
 
