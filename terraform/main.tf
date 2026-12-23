@@ -9,6 +9,12 @@ locals {
   }
 }
 
+resource "random_string" "storage_suffix" {
+  length  = 6
+  upper   = false
+  special = false
+}
+
 resource "azurerm_resource_group" "greengrid" {
   name     = "rg-${local.name_prefix}"
   location = var.location
@@ -72,7 +78,7 @@ resource "azurerm_network_security_group" "app" {
     destination_address_prefix = "*"
   }
 
-  # Prometheus/Grafana ports are intentionally not exposed publicly.
+  # Monitoring ports are not exposed publicly. Use an SSH tunnel or private access.
 }
 
 resource "azurerm_subnet_network_security_group_association" "app" {
@@ -146,7 +152,8 @@ resource "azurerm_linux_virtual_machine" "app" {
 }
 
 resource "azurerm_storage_account" "artifacts" {
-  name                     = "${replace(var.project, "-", "")}${var.environment}artifacts"
+  # Storage account names are globally unique, lowercase, and 3–24 characters.
+  name                     = "st${substr(replace(var.project, "-", ""), 0, 8)}${var.environment}${random_string.storage_suffix.result}"
   resource_group_name      = azurerm_resource_group.greengrid.name
   location                 = azurerm_resource_group.greengrid.location
   account_tier             = "Standard"
