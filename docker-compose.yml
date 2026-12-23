@@ -1,0 +1,14 @@
+services:
+  app:
+    build:
+      context: ./app
+    image: greengrid-portal:local
+    container_name: greengrid-app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
