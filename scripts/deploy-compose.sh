@@ -9,9 +9,10 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
-docker compose config --quiet
-docker compose build app
-docker compose up -d
+DOCKER=(sudo docker)
+"${DOCKER[@]}" compose config --quiet
+"${DOCKER[@]}" compose build app
+"${DOCKER[@]}" compose up -d
 ./scripts/health-check.sh
 
 echo "Deployment completed. Verify Grafana dashboards and Prometheus targets before closing the change."
