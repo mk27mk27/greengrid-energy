@@ -33,9 +33,6 @@ jobs:
         with:
           terraform_version: "1.9.8"
 
-      - name: Show required formatting changes
-        run: terraform fmt -diff -recursive
-
       - name: Check formatting
         run: terraform fmt -check -recursive
 
