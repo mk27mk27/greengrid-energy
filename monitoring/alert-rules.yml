@@ -1,0 +1,20 @@
+groups:
+  - name: greengrid-availability
+    rules:
+      - alert: GreenGridApplicationDown
+        expr: up{job="greengrid-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: GreenGrid application scrape target is down
+          description: Prometheus cannot scrape the Flask application metrics endpoint.
+
+      - alert: GreenGridFacilityOffline
+        expr: greengrid_generation_kw == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: A synthetic solar facility reports zero generation
+          description: Check facility status and confirm whether the zero value is expected case-study data.
