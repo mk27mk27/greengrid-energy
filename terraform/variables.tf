@@ -10,12 +10,6 @@ variable "resource_group_name" {
   default     = "RG-Birlasoft17"
 }
 
-variable "location" {
-  description = "Azure region. Must match the existing resource group's location."
-  type        = string
-  default     = "Central India"
-}
-
 variable "project" {
   type    = string
   default = "greengrid"
