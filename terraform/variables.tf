@@ -4,10 +4,10 @@ variable "subscription_id" {
   sensitive   = true
 }
 
-variable "location" {
-  description = "Azure region for GreenGrid resources."
+variable "resource_group_name" {
+  description = "Existing training resource group; Terraform does not create or delete it."
   type        = string
-  default     = "Central India"
+  default     = "RG-Birlasoft17"
 }
 
 variable "project" {
@@ -37,7 +37,7 @@ variable "ssh_public_key" {
 }
 
 variable "ssh_allowed_cidr" {
-  description = "Your public IP in CIDR notation, e.g. 203.0.113.10/32."
+  description = "Operator public IP in CIDR notation, e.g. 203.0.113.10/32."
   type        = string
 
   validation {
@@ -47,7 +47,7 @@ variable "ssh_allowed_cidr" {
 }
 
 variable "vm_size" {
-  description = "VM SKU available to your subscription and region."
+  description = "VM SKU available to the subscription in the selected region."
   type        = string
   default     = "Standard_B2s"
 }

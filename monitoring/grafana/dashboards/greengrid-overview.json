@@ -1,0 +1,45 @@
+{
+  "id": null,
+  "uid": "greengrid-overview",
+  "title": "GreenGrid Solar Operations",
+  "tags": ["greengrid", "solar", "operations"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total generation (kW)",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "sum(greengrid_generation_kw)", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "title": "Generation by facility (kW)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 16, "x": 8, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "greengrid_generation_kw", "legendFormat": "{{facility}}", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "title": "Application availability",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 5},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "up{job=\"greengrid-app\"}", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "title": "HTTP requests per second",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 16, "x": 8, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "sum(rate(greengrid_http_requests_total[5m]))", "refId": "A"}]
+    }
+  ]
+}

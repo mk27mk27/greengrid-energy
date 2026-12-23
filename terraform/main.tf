@@ -9,37 +9,35 @@ locals {
   }
 }
 
+data "azurerm_resource_group" "lab" {
+  name = var.resource_group_name
+}
+
 resource "random_string" "storage_suffix" {
   length  = 6
   upper   = false
   special = false
 }
 
-resource "azurerm_resource_group" "greengrid" {
-  name     = "rg-${local.name_prefix}"
-  location = var.location
-  tags     = local.common_tags
-}
-
 resource "azurerm_virtual_network" "greengrid" {
   name                = "vnet-${local.name_prefix}"
   address_space       = ["10.20.0.0/16"]
-  location            = azurerm_resource_group.greengrid.location
-  resource_group_name = azurerm_resource_group.greengrid.name
+  location            = data.azurerm_resource_group.lab.location
+  resource_group_name = data.azurerm_resource_group.lab.name
   tags                = local.common_tags
 }
 
 resource "azurerm_subnet" "app" {
   name                 = "snet-${local.name_prefix}-app"
-  resource_group_name  = azurerm_resource_group.greengrid.name
+  resource_group_name  = data.azurerm_resource_group.lab.name
   virtual_network_name = azurerm_virtual_network.greengrid.name
   address_prefixes     = ["10.20.1.0/24"]
 }
 
 resource "azurerm_network_security_group" "app" {
   name                = "nsg-${local.name_prefix}"
-  location            = azurerm_resource_group.greengrid.location
-  resource_group_name = azurerm_resource_group.greengrid.name
+  location            = data.azurerm_resource_group.lab.location
+  resource_group_name = data.azurerm_resource_group.lab.name
   tags                = local.common_tags
 
   security_rule {
@@ -78,7 +76,7 @@ resource "azurerm_network_security_group" "app" {
     destination_address_prefix = "*"
   }
 
-  # Monitoring ports are not exposed publicly. Use an SSH tunnel or private access.
+  # Do not expose Grafana (3000) or Prometheus (9090) to the public internet.
 }
 
 resource "azurerm_subnet_network_security_group_association" "app" {
@@ -88,8 +86,8 @@ resource "azurerm_subnet_network_security_group_association" "app" {
 
 resource "azurerm_public_ip" "app" {
   name                = "pip-${local.name_prefix}"
-  location            = azurerm_resource_group.greengrid.location
-  resource_group_name = azurerm_resource_group.greengrid.name
+  location            = data.azurerm_resource_group.lab.location
+  resource_group_name = data.azurerm_resource_group.lab.name
   allocation_method   = "Static"
   sku                 = "Standard"
   tags                = local.common_tags
@@ -97,8 +95,8 @@ resource "azurerm_public_ip" "app" {
 
 resource "azurerm_network_interface" "app" {
   name                = "nic-${local.name_prefix}-01"
-  location            = azurerm_resource_group.greengrid.location
-  resource_group_name = azurerm_resource_group.greengrid.name
+  location            = data.azurerm_resource_group.lab.location
+  resource_group_name = data.azurerm_resource_group.lab.name
   tags                = local.common_tags
 
   ip_configuration {
@@ -116,8 +114,8 @@ resource "azurerm_network_interface_security_group_association" "app" {
 
 resource "azurerm_linux_virtual_machine" "app" {
   name                = "vm-${local.name_prefix}-01"
-  resource_group_name = azurerm_resource_group.greengrid.name
-  location            = azurerm_resource_group.greengrid.location
+  resource_group_name = data.azurerm_resource_group.lab.name
+  location            = data.azurerm_resource_group.lab.location
   size                = var.vm_size
   admin_username      = var.admin_username
   network_interface_ids = [
@@ -152,10 +150,9 @@ resource "azurerm_linux_virtual_machine" "app" {
 }
 
 resource "azurerm_storage_account" "artifacts" {
-  # Storage account names are globally unique, lowercase, and 3–24 characters.
   name                            = "st${substr(replace(var.project, "-", ""), 0, 8)}${var.environment}${random_string.storage_suffix.result}"
-  resource_group_name             = azurerm_resource_group.greengrid.name
-  location                        = azurerm_resource_group.greengrid.location
+  resource_group_name             = data.azurerm_resource_group.lab.name
+  location                        = data.azurerm_resource_group.lab.location
   account_tier                    = "Standard"
   account_replication_type        = "LRS"
   min_tls_version                 = "TLS1_2"

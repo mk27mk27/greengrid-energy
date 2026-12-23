@@ -1,95 +1,105 @@
-# GreenGrid Energy – Architecture and Infrastructure Design
+# GreenGrid Energy – Target Architecture
 
 ## Business objective
 
-Provide a lightweight operational portal for three synthetic solar facilities. The primary engineering objective is to demonstrate the infrastructure lifecycle rather than build a complex business application.
+Deliver a cloud-hosted operations portal for three synthetic solar facilities and demonstrate infrastructure as code, configuration management, container delivery, CI/CD, observability, incident response, security and FinOps.
 
-## Proposed Azure architecture
+## Logical architecture
 
 ```mermaid
 flowchart TB
-    Dev[Developer] --> Repo[GitHub repository]
-    Repo --> CI[GitHub Actions]
-    CI --> Tests[Application and Terraform validation]
-    Tests --> Artifact[Versioned Docker image]
-    Artifact --> VM[Azure Linux VM]
-    subgraph Azure[Azure subscription]
-      RG[Resource Group]
-      VNet[VNet 10.20.0.0/16]
-      Subnet[Application subnet 10.20.1.0/24]
-      NSG[Network Security Group]
-      VM
-      Storage[Storage Account - artifacts and backups]
-      MI[System-assigned managed identity]
-      Prom[Prometheus]
-      Graf[Grafana]
-      VNet --> Subnet --> NSG --> VM
-      VM --> MI
-      VM --> Storage
-      VM --> Prom --> Graf
-    end
+  Dev[Developer on private VM] --> Git[GitHub feature branches and pull requests]
+  Git --> Actions[GitHub Actions]
+  Actions --> Validate[Terraform, Python and configuration checks]
+  Actions --> Image[Build and publish versioned container image]
+  Image --> Deploy[Manual approved deployment to Azure VM]
+  subgraph Azure["Azure - existing RG-Birlasoft17"]
+    VNet[VNet 10.20.0.0/16]
+    Subnet[App subnet 10.20.1.0/24]
+    NSG[Network Security Group]
+    VM[Ubuntu Linux VM]
+    Docker[Docker Engine and Compose]
+    Flask[Flask Solar Operations Portal]
+    Prom[Prometheus]
+    Graf[Grafana]
+    Storage[Storage Account for backups and artifacts]
+    VNet --> Subnet --> NSG --> VM
+    VM --> Docker
+    Docker --> Flask
+    Docker --> Prom
+    Docker --> Graf
+    VM --> Storage
+    Prom -->|scrapes /metrics| Flask
+  end
+  Deploy --> VM
 ```
 
-The diagram is a target design. Actual deployment evidence must be added after provisioning.
+CI validates and builds artifacts; deployment remains a separately approved action. The architecture is a target until deployment evidence is captured.
 
-## Resource inventory
+## Azure resource design
 
-| Resource | Proposed name | Purpose |
+Terraform references the pre-existing `RG-Birlasoft17`; it does not create or delete the resource group. The resource group location is authoritative. Confirm it before setting the Terraform region variable.
+
+| Component | Design | Purpose |
 |---|---|---|
-| Resource Group | rg-greengrid-dev | Lifecycle and cost grouping |
-| VNet | vnet-greengrid-dev | Network boundary |
-| Subnet | snet-greengrid-dev-app | Application workload |
-| NSG | nsg-greengrid-dev | Inbound filtering |
-| Public IP | pip-greengrid-dev | Controlled remote access |
-| Linux VM | vm-greengrid-dev-01 | Docker and application runtime |
-| Storage Account | generated unique name | Artifacts and recovery files |
-| Managed Identity | System-assigned VM identity | Passwordless Azure identity |
+| Resource Group | Existing `RG-Birlasoft17` | Keep all capstone resources within assigned Contributor scope |
+| VNet | `10.20.0.0/16` | Isolated workload network |
+| Subnet | `10.20.1.0/24` | Application host |
+| NSG | SSH restricted to operator CIDR; HTTP/HTTPS ingress | Network filtering |
+| Linux VM | Ubuntu 22.04, SSH key only | Docker host and Ansible target |
+| Managed Identity | System-assigned | Future passwordless Azure access |
+| Storage Account | TLS 1.2+, private blobs, versioning and soft delete | Backup/artifact destination |
+| Docker Compose | Flask, Prometheus, Grafana | Repeatable application and monitoring runtime |
 
-All resources receive Project, Team, Environment and ManagedBy tags.
+The VNet CIDR is a proposed example, not a universal requirement. Check for overlap with existing/connected networks before apply.
 
-## Network design
+## Traffic and monitoring
 
-- VNet: 10.20.0.0/16
-- Application subnet: 10.20.1.0/24
-- SSH (TCP/22): allowed only from the operator's explicitly supplied public CIDR.
-- HTTP (TCP/80) and HTTPS (TCP/443): application ingress. HTTP should redirect to HTTPS once TLS is configured.
-- Prometheus (TCP/9090) and Grafana (TCP/3000): not exposed to the public internet. Access through an SSH tunnel or private network.
-- No database is required by the capstone.
-- Do not deploy into a CIDR range already used by a connected network.
+- TCP/22 is restricted to the operator's current public IP as a /32.
+- TCP/80 and TCP/443 are application ingress. Configure TLS before claiming HTTPS is active.
+- Prometheus TCP/9090 and Grafana TCP/3000 are not opened to the public internet.
+- Access monitoring through an SSH tunnel or private connectivity.
+- Prometheus scrapes the Flask `/metrics` endpoint; Grafana reads Prometheus as its data source.
+- Never publish Grafana's default credentials. Set credentials through a VM-local environment file with restrictive permissions.
 
-## Security decisions and limitations
+## Delivery workflow
 
-- Linux password authentication is disabled; SSH public-key authentication is used.
-- The VM has a system-assigned managed identity.
-- The storage account disables public nested-item access and shared-key authentication, enforces TLS 1.2+, and enables blob versioning and soft deletion.
-- The VM has a Standard public IP for the training demonstration. Restrict inbound rules and remove the public IP or use Bastion/private access for a production deployment.
-- Terraform state is not stored in Git. Start with a protected local state only when necessary; migrate to an Azure Blob backend with Entra ID authentication and blob lease locking after the storage backend and permissions are approved.
-- Role assignments, diagnostic settings, backup vaults and private endpoints may require additional subscription permissions and may add cost. Do not assume those permissions exist.
+1. Create a feature branch from the preceding approved branch.
+2. Make a focused change and commit it.
+3. Open a PR to the previous stage branch; run CI.
+4. Review the diff and checks; obtain trainer review where required.
+5. Merge PRs in dependency order.
+6. On the private VM, pull the approved branch and run Terraform plan.
+7. Review plan, confirm cost/quota/network scope, then request approval before apply.
+8. Configure the VM with Ansible, deploy Docker Compose, verify health and metrics.
+9. Capture evidence and complete incident, backup and FinOps records.
 
-## Estimated cost approach
+## Security and access boundaries
 
-No price is claimed in this design because billing region, VM SKU availability, uptime, disk size, public IP, storage, monitoring ingestion and sandbox discounts must be confirmed. Before apply:
-1. Confirm the actual VM SKU and region.
-2. Price the VM, managed disk, public IP and storage in the Azure Pricing Calculator.
-3. Estimate monitoring ingestion and storage retention.
-4. Record monthly cost and utilization in docs/finops-report.md.
-5. Stop/deallocate the VM when not in use and run Terraform destroy only after preserving evidence and obtaining approval.
+- Never commit credentials, private SSH keys, `terraform.tfvars`, Terraform state, plan files, or Grafana secrets.
+- Use SSH public-key authentication. Do not enable password SSH.
+- Restrict NSG rules to required ports and sources.
+- Keep monitoring endpoints private.
+- Do not assume subscription-level RBAC permissions; the current Contributor role is scoped to the assigned resource group.
+- Terraform CI uses `terraform init -backend=false` and does not authenticate to Azure or provision resources.
 
-## AWS-to-Azure service mapping
+## Cost and operational controls
 
-| AWS | Azure equivalent |
+Price VM, disk, public IP, storage and monitoring before provisioning. Record estimates separately from actual billing. Deallocate the VM when unused, preserve required evidence/backups, and only destroy capstone resources after explicit approval.
+
+## AWS-to-Azure mapping
+
+| AWS | Azure |
 |---|---|
-| VPC | Virtual Network (VNet) |
-| Subnet | Subnet |
-| Security Group | Network Security Group (NSG) |
-| EC2 | Azure Virtual Machine |
-| IAM Instance Profile / Role | Managed Identity + Azure RBAC |
-| S3 | Azure Blob Storage |
+| VPC | VNet |
+| Security Group | NSG |
+| EC2 | Azure VM |
+| IAM instance role | Managed Identity + RBAC |
+| S3 | Blob Storage |
 | CloudWatch | Azure Monitor |
-| EBS | Managed Disks |
-| Route Table | Route Table |
-| Systems Manager | Azure VM Run Command / Azure Arc (context-dependent) |
+| EBS | Managed Disk |
+| Systems Manager | VM Run Command / Azure Arc (depending on scenario) |
 
-## Solo delivery and review
+## Solo delivery and governance
 
-The repository owner performs all project roles. Record self-review as self-review. Obtain trainer or authorized reviewer approval for the incident recovery/change gate; do not represent self-approval as independent approval.
+The repository owner implements the architecture, infrastructure, application, automation and operations. A solo author can perform a self-review but cannot claim independent peer approval. Use a trainer/authorized reviewer for approval gates required by the case study.
