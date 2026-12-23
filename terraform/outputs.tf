@@ -1,10 +1,11 @@
 output "resource_group_name" {
-  value = azurerm_resource_group.greengrid.name
+  value       = data.azurerm_resource_group.lab.name
+  description = "Existing resource group used by this deployment."
 }
 
 output "vm_public_ip" {
   value       = azurerm_public_ip.app.ip_address
-  description = "Use only with approved SSH source CIDR."
+  description = "Use only with the approved SSH source CIDR."
 }
 
 output "vm_name" {
