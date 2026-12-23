@@ -3,7 +3,7 @@
   hosts: greengrid
   become: true
   vars:
-    app_root: /opt/greengrid
+    app_root: "/home/{{ ansible_user }}/greengrid"
   tasks:
     - name: Refresh apt cache
       ansible.builtin.apt:
@@ -52,15 +52,15 @@
       ansible.builtin.file:
         path: "{{ app_root }}"
         state: directory
-        owner: root
-        group: root
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: "0755"
     - name: Create configuration directory
       ansible.builtin.file:
         path: "{{ app_root }}/config"
         state: directory
-        owner: root
-        group: root
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: "0750"
     - name: Install Nginx reverse proxy configuration
       ansible.builtin.template:
