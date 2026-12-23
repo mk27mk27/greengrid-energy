@@ -115,11 +115,11 @@ resource "azurerm_network_interface_security_group_association" "app" {
 }
 
 resource "azurerm_linux_virtual_machine" "app" {
-  name                  = "vm-${local.name_prefix}-01"
-  resource_group_name   = azurerm_resource_group.greengrid.name
-  location              = azurerm_resource_group.greengrid.location
-  size                  = var.vm_size
-  admin_username        = var.admin_username
+  name                = "vm-${local.name_prefix}-01"
+  resource_group_name = azurerm_resource_group.greengrid.name
+  location            = azurerm_resource_group.greengrid.location
+  size                = var.vm_size
+  admin_username      = var.admin_username
   network_interface_ids = [
     azurerm_network_interface.app.id
   ]
