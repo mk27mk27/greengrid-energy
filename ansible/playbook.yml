@@ -1,0 +1,67 @@
+---
+- name: Configure GreenGrid Azure application host
+  hosts: greengrid
+  become: true
+  vars:
+    app_root: /opt/greengrid
+  tasks:
+    - name: Refresh apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Install host prerequisites
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, gnupg, python3, python3-pip]
+        state: present
+    - name: Create keyrings directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+    - name: Download Docker repository signing key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+    - name: Read Ubuntu architecture
+      ansible.builtin.command: dpkg --print-architecture
+      register: docker_arch
+      changed_when: false
+    - name: Read Ubuntu release codename
+      ansible.builtin.shell: ". /etc/os-release && echo $VERSION_CODENAME"
+      args:
+        executable: /bin/bash
+      register: ubuntu_codename
+      changed_when: false
+    - name: Configure Docker apt repository
+      ansible.builtin.apt_repository:
+        repo: "deb [arch={{ docker_arch.stdout }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ubuntu_codename.stdout }} stable"
+        filename: docker
+        state: present
+    - name: Install Docker Engine and Compose plugin
+      ansible.builtin.apt:
+        update_cache: true
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+        state: present
+    - name: Enable and start Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+    - name: Create GreenGrid deployment directory
+      ansible.builtin.file:
+        path: "{{ app_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+    - name: Create configuration directory
+      ansible.builtin.file:
+        path: "{{ app_root }}/config"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+    - name: Verify Docker Compose plugin
+      ansible.builtin.command: docker compose version
+      changed_when: false
