@@ -1,51 +1,44 @@
 # GreenGrid Energy – Solar Farm Operations and Reliability Portal
 
-A solo implementation of the GreenGrid Energy integrated infrastructure mini capstone.
+A solo Azure DevOps/SRE capstone that delivers an operations portal for three synthetic solar facilities.
 
-## Project scope
+## Business scenario
 
-Deliver a cloud-hosted solar operations portal and demonstrate infrastructure provisioning, configuration management, application testing, containerisation, CI/CD, monitoring, incident recovery, security, backup, FinOps and AI-assisted operations.
-
-## Planned technology stack
-
-- Microsoft Azure
-- Terraform
-- Ansible
-- Python Flask
-- Docker
-- GitHub Actions
-- Prometheus and Grafana
-
-## Solar facility dataset
-
-| Facility | Generation | Target | Status |
+| Facility | Current generation | Target | State |
 |---|---:|---:|---|
 | Coimbatore Solar Park | 480 kW | 500 kW | Operational |
 | Madurai Solar Park | 210 kW | 350 kW | Warning |
 | Tirunelveli Solar Park | 0 kW | 400 kW | Offline |
+| **Total** | **690 kW** | **1,250 kW** | **One offline facility** |
 
-Expected total generation: **690 kW**.  
-Expected offline facilities: **1**.
+The portal exposes facility status, generation and service health. Values are synthetic case-study data, not live telemetry.
 
-## Solo project responsibilities
+## Technology
 
-The repository owner performs the Solution Architect, Infrastructure Engineer, DevOps Engineer, SRE/Operations Engineer and Client Communication responsibilities. Independent approval for changes and incident recovery will be obtained from an authorized trainer or reviewer where required.
+- Azure, Terraform and Ansible
+- Python Flask and Docker Compose
+- GitHub Actions
+- Prometheus and Grafana
+- Azure Storage for approved backup/artifact use
+
+## Target delivery stages
+
+1. Azure foundation in the existing `RG-Birlasoft17`
+2. Ansible host configuration
+3. Flask application and tests
+4. Docker image and Compose deployment
+5. Prometheus metrics, Grafana dashboard and alert rules
+6. CI validation/build workflow and controlled deployment
+7. Incident simulation, rollback, backup, security and FinOps evidence
+
+## Solo responsibilities
+
+The repository owner performs solution architecture, infrastructure, application, DevOps and SRE work. Independent review/approval is requested from an authorized trainer when required; self-review is not represented as peer approval.
 
 ## Repository status
 
-The repository is being initialized. Deployment is not yet claimed.
+Code and workflows are being prepared through staged pull requests. Passing CI validates code only; it does not prove Azure deployment or live service health. Deployment is complete only after real evidence is recorded.
 
 ## Security
 
-Never commit credentials, private keys, access tokens, local Terraform state, or sensitive plan files. Use approved identity federation and secret management.
-
-## Implementation sequence
-
-1. Architecture and Azure access validation
-2. Terraform infrastructure
-3. Ansible configuration
-4. Flask application and automated tests
-5. Docker and CI/CD
-6. Prometheus, Grafana and alerts
-7. Incident simulation, rollback and RCA
-8. Security, backup, FinOps, AIOps and runbook
+Do not commit credentials, access tokens, private keys, `terraform.tfvars`, Terraform state, plan files, or monitoring secrets. Use the private online VM as the operator workstation and protect its local files.
