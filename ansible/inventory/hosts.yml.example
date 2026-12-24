@@ -2,7 +2,7 @@ all:
   children:
     greengrid:
       hosts:
-        solar_vm:
-          ansible_host: REPLACE_WITH_TERRAFORM_VM_PUBLIC_IP
-          ansible_user: azureadmin
-          ansible_ssh_private_key_file: ~/.ssh/greengrid_azure
+        solar_ec2:
+          ansible_host: REPLACE_WITH_TERRAFORM_EC2_PUBLIC_IP
+          ansible_user: ubuntu
+          ansible_ssh_private_key_file: ~/.ssh/greengrid_aws
