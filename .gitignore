@@ -4,6 +4,7 @@
 !.env.example
 ansible/inventory/hosts.yml
 terraform/terraform.tfvars
+terraform-aws/terraform.tfvars
 
 # Terraform local data and plans
 **/.terraform/

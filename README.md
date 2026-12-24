@@ -1,6 +1,6 @@
 # GreenGrid Energy – Solar Farm Operations and Reliability Portal
 
-A solo Azure DevOps/SRE capstone that delivers an operations portal for three synthetic solar facilities.
+A solo AWS DevOps/SRE capstone that delivers an operations portal for three synthetic solar facilities.
 
 ## Business scenario
 
@@ -15,15 +15,16 @@ The portal exposes facility status, generation and service health. Values are sy
 
 ## Technology
 
-- Azure, Terraform and Ansible
+- AWS in `ap-south-1` (Mumbai)
+- Terraform AWS provider and Ansible
+- Amazon EC2, VPC, Security Groups, IAM and S3
 - Python Flask and Docker Compose
 - GitHub Actions
 - Prometheus and Grafana
-- Azure Storage for approved backup/artifact use
 
 ## Target delivery stages
 
-1. Azure foundation in the existing `RG-Birlasoft17`
+1. AWS foundation: dedicated VPC, public subnet, routing, security group, EC2 and private S3 backup bucket
 2. Ansible host configuration
 3. Flask application and tests
 4. Docker image and Compose deployment
@@ -37,8 +38,8 @@ The repository owner performs solution architecture, infrastructure, application
 
 ## Repository status
 
-Code and workflows are being prepared through staged pull requests. Passing CI validates code only; it does not prove Azure deployment or live service health. Deployment is complete only after real evidence is recorded.
+AWS infrastructure is introduced in `terraform-aws/`. The previous Azure Terraform directory is retained temporarily as historical migration material and is not the active deployment path. Passing CI validates code only; it does not prove AWS deployment or live service health. Deployment is complete only after real evidence is recorded.
 
 ## Security
 
-Do not commit credentials, access tokens, private keys, `terraform.tfvars`, Terraform state, plan files, or monitoring secrets. Use the private online VM as the operator workstation and protect its local files.
+Do not commit credentials, access tokens, private keys, `terraform.tfvars`, Terraform state, plan files, or monitoring secrets. Use the private online VM as the operator workstation and protect its local files. SSH is restricted to the operator's public IP; Grafana and Prometheus remain loopback-only.

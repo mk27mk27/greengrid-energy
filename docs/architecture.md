@@ -1,4 +1,4 @@
-# GreenGrid Energy – Target Architecture
+# GreenGrid Energy – AWS Target Architecture
 
 ## Business objective
 
@@ -10,95 +10,100 @@ Deliver a cloud-hosted operations portal for three synthetic solar facilities an
 flowchart TB
   Dev[Developer on private VM] --> Git[GitHub feature branches and pull requests]
   Git --> Actions[GitHub Actions]
-  Actions --> Validate[Terraform, Python and configuration checks]
-  Actions --> Image[Build and publish versioned container image]
-  Image --> Deploy[Manual approved deployment to Azure VM]
-  subgraph Azure["Azure - existing RG-Birlasoft17"]
-    VNet[VNet 10.20.0.0/16]
-    Subnet[App subnet 10.20.1.0/24]
-    NSG[Network Security Group]
-    VM[Ubuntu Linux VM]
+  Actions --> Validate[Terraform, Python, Docker and Ansible checks]
+  Actions --> Review[Reviewed deployment change]
+  Review --> Deploy[Operator-approved deployment]
+  subgraph AWS["AWS ap-south-1 - Mumbai"]
+    VPC[VPC 10.60.0.0/16]
+    Subnet[Public subnet 10.60.1.0/24]
+    IGW[Internet Gateway and route table]
+    SG[Security Group]
+    EC2[Ubuntu 22.04 EC2]
+    IAM[IAM instance profile]
+    S3[Private versioned S3 backup bucket]
     Docker[Docker Engine and Compose]
     Flask[Flask Solar Operations Portal]
     Prom[Prometheus]
     Graf[Grafana]
-    Storage[Storage Account for backups and artifacts]
-    VNet --> Subnet --> NSG --> VM
-    VM --> Docker
+    VPC --> Subnet --> IGW
+    Subnet --> SG --> EC2
+    EC2 --> IAM
+    EC2 --> Docker
     Docker --> Flask
     Docker --> Prom
     Docker --> Graf
-    VM --> Storage
+    EC2 --> S3
     Prom -->|scrapes /metrics| Flask
   end
-  Deploy --> VM
+  Deploy --> EC2
 ```
 
-CI validates and builds artifacts; deployment remains a separately approved action. The architecture is a target until deployment evidence is captured.
+CI validates code and builds the application image; deployment remains a separately approved action. The architecture is a target until deployment evidence is captured.
 
-## Azure resource design
-
-Terraform references the pre-existing `RG-Birlasoft17`; it does not create or delete the resource group. The resource group location is authoritative. Confirm it before setting the Terraform region variable.
+## AWS resource design
 
 | Component | Design | Purpose |
 |---|---|---|
-| Resource Group | Existing `RG-Birlasoft17` | Keep all capstone resources within assigned Contributor scope |
-| VNet | `10.20.0.0/16` | Isolated workload network |
-| Subnet | `10.20.1.0/24` | Application host |
-| NSG | SSH restricted to operator CIDR; HTTP/HTTPS ingress | Network filtering |
-| Linux VM | Ubuntu 22.04, SSH key only | Docker host and Ansible target |
-| Managed Identity | System-assigned | Future passwordless Azure access |
-| Storage Account | TLS 1.2+, private blobs, versioning and soft delete | Backup/artifact destination |
+| Region | `ap-south-1` | Mumbai deployment region |
+| VPC | `10.60.0.0/16` | Dedicated workload network; selected after reviewing the listed VPC CIDRs |
+| Public subnet | `10.60.1.0/24` | Application host |
+| Internet Gateway and route table | Public default route | EC2 package/image access and public HTTP |
+| Security Group | SSH restricted to operator /32; HTTP ingress | Network filtering |
+| EC2 | Ubuntu 22.04, SSH key only, encrypted gp3 root volume | Docker host and Ansible target |
+| IAM instance profile | EC2 trust role with scoped S3 bucket access | Passwordless access to the project backup bucket |
+| S3 | Public access blocked, SSE-S3 encryption and versioning | Backup destination; restore must be tested |
 | Docker Compose | Flask, Prometheus, Grafana | Repeatable application and monitoring runtime |
 
-The VNet CIDR is a proposed example, not a universal requirement. Check for overlap with existing/connected networks before apply.
+The VPC CIDR is a proposed dedicated address range. Recheck for overlap with connected networks before apply. The instance type and IAM permissions must be confirmed against the training account's service restrictions and quotas before provisioning.
 
 ## Traffic and monitoring
 
 - TCP/22 is restricted to the operator's current public IP as a /32.
-- TCP/80 and TCP/443 are application ingress. Configure TLS before claiming HTTPS is active.
+- TCP/80 is the public Nginx application endpoint.
+- HTTPS is not enabled until a TLS certificate and Nginx TLS configuration are deployed.
 - Prometheus TCP/9090 and Grafana TCP/3000 are not opened to the public internet.
 - Access monitoring through an SSH tunnel or private connectivity.
 - Prometheus scrapes the Flask `/metrics` endpoint; Grafana reads Prometheus as its data source.
-- Never publish Grafana's default credentials. Set credentials through a VM-local environment file with restrictive permissions.
+- Never publish Grafana credentials. Set credentials through a VM-local environment file with restrictive permissions.
 
 ## Delivery workflow
 
-1. Create a feature branch from the preceding approved branch.
+1. Create a feature branch from the approved base branch.
 2. Make a focused change and commit it.
-3. Open a PR to the previous stage branch; run CI.
+3. Open a PR and run CI.
 4. Review the diff and checks; obtain trainer review where required.
-5. Merge PRs in dependency order.
-6. On the private VM, pull the approved branch and run Terraform plan.
-7. Review plan, confirm cost/quota/network scope, then request approval before apply.
-8. Configure the VM with Ansible, deploy Docker Compose, verify health and metrics.
+5. Merge only after approval.
+6. On the private VM, fetch the approved branch and run Terraform plan.
+7. Review plan, confirm cost/quota/network scope and IAM permissions, then request approval before apply.
+8. Configure EC2 with Ansible, deploy Docker Compose, verify health and metrics.
 9. Capture evidence and complete incident, backup and FinOps records.
 
 ## Security and access boundaries
 
 - Never commit credentials, private SSH keys, `terraform.tfvars`, Terraform state, plan files, or Grafana secrets.
 - Use SSH public-key authentication. Do not enable password SSH.
-- Restrict NSG rules to required ports and sources.
+- Restrict Security Group rules to required ports and sources.
 - Keep monitoring endpoints private.
-- Do not assume subscription-level RBAC permissions; the current Contributor role is scoped to the assigned resource group.
-- Terraform CI uses `terraform init -backend=false` and does not authenticate to Azure or provision resources.
+- EC2 accesses S3 through an instance profile; do not place AWS access keys on the instance.
+- Terraform CI uses `terraform init -backend=false` and does not authenticate to AWS or provision resources.
 
 ## Cost and operational controls
 
-Price VM, disk, public IP, storage and monitoring before provisioning. Record estimates separately from actual billing. Deallocate the VM when unused, preserve required evidence/backups, and only destroy capstone resources after explicit approval.
+Estimate EC2, EBS, public IPv4, S3 and data-transfer costs before provisioning. Record estimates separately from actual billing. Stop or terminate the EC2 instance when unused, preserve required evidence/backups, and only destroy capstone resources after explicit approval.
 
-## AWS-to-Azure mapping
+## Cloud service mapping
 
-| AWS | Azure |
+| Previous Azure component | AWS replacement |
 |---|---|
-| VPC | VNet |
-| Security Group | NSG |
-| EC2 | Azure VM |
-| IAM instance role | Managed Identity + RBAC |
-| S3 | Blob Storage |
-| CloudWatch | Azure Monitor |
-| EBS | Managed Disk |
-| Systems Manager | VM Run Command / Azure Arc (depending on scenario) |
+| VNet | VPC |
+| Subnet | Subnet |
+| Network Security Group | Security Group |
+| Azure VM | EC2 |
+| Managed Identity | IAM instance profile and role |
+| Blob Storage / Storage Account | S3 |
+| Azure Monitor | CloudWatch (optional future extension) |
+| Managed Disk | EBS |
+| Azure Run Command | AWS Systems Manager (optional future extension) |
 
 ## Solo delivery and governance
 

@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars on the private operator VM.
+# Never commit terraform.tfvars, state files, or saved plans.
+
+aws_region         = "ap-south-1"
+aws_profile        = "participant17"
+project            = "greengrid"
+environment        = "dev"
+vpc_cidr           = "10.60.0.0/16"
+public_subnet_cidr = "10.60.1.0/24"
+availability_zone  = "ap-south-1a"
+instance_type      = "t3.micro"
+
+# Replace with the operator VM's current public IPv4 address and /32.
+ssh_allowed_cidr = "203.0.113.10/32"
+
+# Create this public/private key pair on the private operator VM.
+ssh_public_key_path = "~/.ssh/greengrid_aws.pub"
