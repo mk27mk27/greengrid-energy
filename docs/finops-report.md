@@ -2,24 +2,25 @@
 
 ## Deployment status
 
-No Azure deployment or billing evidence is recorded in this repository yet. Do not treat estimates as actual spend.
+No AWS deployment or billing evidence is recorded in this repository yet. Do not treat estimates as actual spend.
 
 | Resource | Estimate | Actual cost | Evidence | Control |
 |---|---:|---:|---|---|
-| Linux VM | Pending pricing | Not available | Azure Cost Management export | Deallocate when idle; right-size from metrics |
-| Managed OS disk | Pending pricing | Not available | Disk configuration | Select suitable disk tier |
-| Public IP | Pending pricing | Not available | Resource inventory | Remove or privatise when possible |
-| Storage | Pending pricing | Not available | Capacity/transaction metrics | Lifecycle and retention |
+| EC2 instance | Pending pricing | Not available | AWS Cost Explorer / billing export | Stop when idle; right-size from measured metrics |
+| EBS root volume | Pending pricing | Not available | EC2 volume inventory | Use the required volume size and gp3 |
+| Public IPv4 | Pending pricing | Not available | EC2 address inventory | Release unused public IPv4 addresses |
+| S3 storage and requests | Pending pricing | Not available | S3 storage and request metrics | Apply approved lifecycle and retention |
+| Data transfer | Pending pricing | Not available | AWS billing data | Avoid unnecessary outbound transfer |
 | Monitoring | Pending pricing | Not available | Prometheus retention and ingestion | Keep scrape interval/retention proportionate |
 
 ## Required process
 
-1. Confirm region, VM SKU, disk, public IP, storage redundancy and monthly uptime.
-2. Estimate using the Azure Pricing Calculator.
+1. Confirm region, EC2 instance type, EBS volume, public IPv4, S3 storage and expected monthly uptime.
+2. Estimate using the AWS Pricing Calculator.
 3. Record estimate date, currency and assumptions.
-4. After deployment, compare actual Cost Management data with the estimate.
+4. After deployment, compare actual AWS billing data with the estimate.
 5. Capture CPU, memory, uptime, disk and monitoring retention evidence.
-6. Recommend right-sizing or deallocation based on measured usage.
+6. Recommend right-sizing or stopping resources based on measured usage.
 
 ## Guardrails
 
