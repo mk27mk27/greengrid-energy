@@ -1,6 +1,6 @@
 # Ansible host configuration
 
-Run Ansible from the private online VM after Terraform has provisioned the Linux VM and SSH is available.
+Run Ansible from the private online VM after Terraform has provisioned the Ubuntu EC2 instance and SSH is available.
 
 ## Controller setup
 
@@ -10,7 +10,7 @@ sudo apt-get install -y ansible
 cp ansible/inventory/hosts.yml.example ansible/inventory/hosts.yml
 ```
 
-Edit the inventory with the real Terraform output IP. Keep the private key on the VM and never commit it.
+Edit the inventory with the EC2 public IP from `terraform-aws`. The target user is `ubuntu`; keep the SSH private key on the operator VM and never commit it.
 
 ## Validate and configure
 
@@ -22,7 +22,7 @@ ansible-playbook -i ansible/inventory/hosts.yml ansible/playbook.yml --check --d
 ansible-playbook -i ansible/inventory/hosts.yml ansible/playbook.yml
 ```
 
-The playbook installs Docker Engine and the Compose plugin, enables Docker and creates `/opt/greengrid`. It does not deploy the application; that is a later stage.
+The playbook installs Docker Engine, the Compose plugin and Nginx, then creates the deployment directory under the Ubuntu user's home directory. It does not deploy the application; that is a separate runbook step.
 
 ## Operational checks
 
